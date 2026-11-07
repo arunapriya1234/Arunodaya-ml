@@ -117,9 +117,10 @@ flowchart TD
     K --> M
     L --> M
 
-    M --> N[Practice Dashboard]
+       M --> N[Practice Dashboard]
+```
 
-    ### 8.2 Hasta Mudra Recognition Workflow
+### 8.2 Hasta Mudra Recognition Workflow
 
 ```mermaid
 flowchart TD
@@ -131,8 +132,9 @@ flowchart TD
     F --> G[PyTorch MLP Classifier]
     G --> H[Predicted Mudra]
     H --> I[Display Result]
+```
 
-    ## 9. Detailed Module Description
+## 9. Detailed Module Description
 
 ### 9.1 Hasta Mudra Recognition
 
@@ -315,6 +317,7 @@ Arunodaya-ml/
 ├── test_camera.py
 ├── requirements.txt
 └── README.md
+```
 
 ## 14. Installation and Setup
 
