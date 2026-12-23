@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · Arunodaya{% endblock %}
+{% block content %}
+<section class="module-page" data-module="{{ module }}" data-endpoint="{{ url_for('analyze_module_frame', module=module) }}">
+  <a class="text-link module-back" href="{{ url_for('dashboard') }}">← Dashboard</a>
+  <header class="module-page-heading">
+    <span class="eyebrow">EXPRESSION PRACTICE</span>
+    <h1>{{ title }} · Facial Expression Analysis</h1>
+    <p>{{ description }}</p>
+  </header>
+  <div class="module-workspace">
+    <article class="module-camera-card">
+      <div class="module-camera-header"><div><span class="eyebrow">LIVE CAMERA</span><h2>Face detection</h2></div><span class="camera-status" id="camera-status">Camera off</span></div>
+      <div class="module-camera-stage">
+        <video class="module-video" autoplay playsinline muted></video>
+        <canvas class="module-canvas" aria-label="Camera image with selected facial landmarks"></canvas>
+        <div class="module-placeholder"><span aria-hidden="true">◡</span><strong>Your camera preview will appear here</strong><small>Camera starts only when you choose Start camera.</small></div>
+      </div>
+      <p class="module-instructions">{{ instructions }}</p>
+      <div class="module-controls"><button class="button button-maroon start-camera" type="button">Start Camera</button><button class="button button-outline stop-camera" type="button" disabled>Stop Camera</button></div>
+      <p class="module-error" role="status" aria-live="polite"></p>
+    </article>
+    <aside class="module-results-card" aria-live="polite">
+      <span class="eyebrow">EXPRESSION ESTIMATE</span><h2>Navarasa</h2>
+      <div class="module-result-primary"><span class="result-caption">APPROXIMATE CUE</span><strong class="result-label">Waiting for camera</strong><span class="result-confidence">Start the camera to analyze an expression.</span></div>
+      <div class="module-blendshapes"><span class="result-caption">TOP BLENDSHAPE CUES</span><ul class="blendshape-list"><li>Awaiting face detection</li></ul></div>
+      <p class="module-result-note">Facial-action cues are an approximate practice aid, not a reading of a person's actual emotions or a definitive interpretation of Navarasa.</p>
+    </aside>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='module.js') }}" defer></script>{% endblock %}

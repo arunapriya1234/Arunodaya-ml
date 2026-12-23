@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · Arunodaya{% endblock %}
+{% block content %}
+<section class="dashboard-heading">
+  <span class="eyebrow">YOUR BHARATANATYAM PRACTICE SPACE</span>
+  <h1>Namaste, {{ student_name.split()[0] }}.</h1>
+  <p>Choose an area to explore. Each practice module works independently.</p>
+</section>
+<section class="module-grid" aria-label="Practice modules">
+  <article class="module-card">
+    <div class="module-icon module-icon-hasta" aria-hidden="true">✋</div>
+    <span class="eyebrow">HAND GESTURE PRACTICE</span>
+    <h2>Hasta Mudra Recognition</h2>
+    <p>Explore trained Hasta gestures with live hand landmarks and model confidence.</p>
+    <a class="button button-maroon" href="{{ url_for('hasta_module') }}">Open Module <span aria-hidden="true">→</span></a>
+  </article>
+  <article class="module-card">
+    <div class="module-icon module-icon-rasa" aria-hidden="true">◡</div>
+    <span class="eyebrow">FACIAL EXPRESSION PRACTICE</span>
+    <h2>Navarasa</h2>
+    <p>View an approximate expression estimate based on facial blendshape cues.</p>
+    <a class="button button-maroon" href="{{ url_for('navarasa_module') }}">Open Module <span aria-hidden="true">→</span></a>
+  </article>
+  <article class="module-card">
+    <div class="module-icon module-icon-posture" aria-hidden="true">♙</div>
+    <span class="eyebrow">ALIGNMENT PRACTICE</span>
+    <h2>Body Posture Detection</h2>
+    <p>Review body alignment and Aramandi cues from visible pose landmarks.</p>
+    <a class="button button-maroon" href="{{ url_for('posture_module') }}">Open Module <span aria-hidden="true">→</span></a>
+  </article>
+</section>
+{% endblock %}

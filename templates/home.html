@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Home · Arunodaya Natya Mandira{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="hero-copy">
+    <span class="eyebrow">YOUR CLASSICAL DANCE PRACTICE COMPANION</span>
+    <h1>Tradition in every gesture.<br><em>Progress in every practice.</em></h1>
+    <p>Build a practice that feels like yours. Receive gentle movement cues, celebrate the days you show up, and grow one thoughtful step at a time.</p>
+    <div class="hero-actions"><a class="button button-maroon" href="{{ url_for('signup') }}">Begin your journey <span>→</span></a><a class="text-link" href="{{ url_for('login') }}">Already have an account? Log in</a></div>
+    <div class="hero-caption"><span class="gold-rule"></span> A space to learn with patience and grace.</div>
+  </div>
+  <div class="hero-art"><img src="{{ url_for('static', filename='images/arunodaya-logo.jpg') }}" alt="Arunodaya Natya Mandira, Nataraja and lotus emblem"><span class="art-caption">ARUNODAYA · NATYA MANDIRA</span></div>
+</section>
+<section class="feature-section" id="features">
+  <div class="section-heading"><span class="eyebrow">A PRACTICE THAT GROWS WITH YOU</span><h2>Small steps. A beautiful rhythm.</h2><p>Your learning journey, gathered in one welcoming space.</p></div>
+  <div class="feature-grid">
+    <article class="feature-card"><span class="feature-icon icon-gold">✋</span><h3>Mudra recognition</h3><p>Practise hasta mudras with live landmark recognition and clear, focused feedback.</p></article>
+    <article class="feature-card"><span class="feature-icon icon-maroon">⌁</span><h3>Posture &amp; Aramandi</h3><p>Build steadier alignment and track how long you hold your practice stance.</p></article>
+    <article class="feature-card"><span class="feature-icon icon-maroon">♫</span><h3>Expression &amp; Sruti</h3><p>Explore facial expression cues and optional real-time pitch guidance.</p></article>
+    <article class="feature-card"><span class="feature-icon icon-maroon">◷</span><h3>Progress &amp; routine</h3><p>Set a weekly goal, follow a daily plan and keep your practice streak alive.</p></article>
+    <article class="feature-card"><span class="feature-icon icon-maroon">✦</span><h3>Your own dance form</h3><p>Choose a classical form for your profile, with room for more movement systems.</p></article>
+    <article class="feature-card"><span class="feature-icon icon-maroon">❋</span><h3>Celebrate your journey</h3><p>Earn gentle milestones for time spent, consistency and your weekly goals.</p></article>
+  </div>
+</section>
+<section class="home-note" id="guidance"><span class="note-symbol">✳</span><div><span class="eyebrow">A NOTE ON YOUR FEEDBACK</span><p>Automated movement and expression cues are practice estimates, not a replacement for your dance teacher's guidance.</p></div></section>
+{% endblock %}

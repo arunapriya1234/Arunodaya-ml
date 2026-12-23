@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Practice studio · Arunodaya{% endblock %}
+{% block content %}
+<div class="practice-topline"><a href="{{ url_for('dashboard') }}" class="text-link">← Back to your progress</a><a href="{{ url_for('hasta_curriculum') }}" class="text-link">Study Hasta gestures →</a><span class="dance-form-pill">{{ dance_form.replace("-", " ").title() }} · PRACTICE STUDIO</span></div>
+<section class="practice-heading"><div><span class="eyebrow">A LITTLE TIME FOR YOUR ART</span><h1>Practice with intention.</h1><p>Namaste, {{ student_name.split()[0] }}. Take a breath and begin when you are ready.</p></div><div class="session-live-pill" id="connection-status"><span class="status-dot"></span> Ready when you are</div></section>
+<div id="practice-notice" class="notice-banner hidden" role="status"></div>
+<section class="practice-layout" id="studio">
+  <div class="studio-column">
+    <article class="card camera-card">
+      <div class="card-heading"><div><span class="eyebrow">LIVE PRACTICE</span><h2>Your practice space</h2></div><span class="live-badge" id="live-badge"><span></span> CAMERA OFF</span></div>
+      <div class="camera-stage"><video id="camera-video" autoplay playsinline muted></video><canvas id="practice-canvas" width="640" height="480"></canvas><div class="camera-placeholder" id="camera-placeholder"><div class="camera-icon">◉</div><strong>Your practice space is ready</strong><span>Turn on your camera to begin.</span></div><div class="camera-hint" id="camera-hint">Allow camera access when your browser asks.</div></div>
+      <div class="camera-controls"><button class="button button-maroon" id="camera-button"><span>◉</span> Start camera</button><button class="button button-outline" id="microphone-button"><span>♫</span> Enable pitch guide</button><button class="button button-quiet hidden" id="reset-button">Reset Aramandi timer</button></div>
+      <p class="inline-notice" id="studio-notice" role="status">Camera frames are sent only to this local practice app.</p>
+    </article>
+    <article class="card settings-card"><div class="card-heading"><div><span class="eyebrow">SESSION SETTINGS</span><h2>Choose your focus</h2></div></div><div class="settings-grid"><label class="field"><span>Practising hasta mudra</span><select id="mudra-target"><option value="">Recognize without a target</option></select><small>Choose a mudra to compare your hand with your practice target.</small></label><label class="field"><span>Your tonic Sa</span><div class="input-suffix"><input id="sa-frequency" type="number" min="65" max="600" value="240" step="1"><span>Hz</span></div><small>Your reference note for optional pitch feedback.</small></label></div></article>
+  </div>
+  <aside class="feedback-column"><article class="card feedback-card"><div class="card-heading"><div><span class="eyebrow">LIVE FEEDBACK</span><h2>Your movement</h2></div><span class="sparkle">✳</span></div>
+    <div class="feedback-row"><span class="feedback-icon hand-icon">✋</span><div class="feedback-copy"><span class="feedback-label">HASTA MUDRA</span><strong id="mudra-value">Waiting for camera</strong><small id="mudra-detail">Your detected gesture will appear here.</small></div><span class="feedback-state neutral" id="mudra-state">READY</span></div>
+    <div class="feedback-row"><span class="feedback-icon expression-icon">☺</span><div class="feedback-copy"><span class="feedback-label">NAVARASA · APPROXIMATE</span><strong id="expression-value">Waiting for camera</strong><small id="expression-detail">Facial expression cues will appear here.</small></div><span class="feedback-state neutral" id="expression-state">READY</span></div>
+    <div class="feedback-row"><span class="feedback-icon posture-icon">↟</span><div class="feedback-copy"><span class="feedback-label">BODY ALIGNMENT</span><strong id="posture-value">Waiting for camera</strong><small id="posture-detail">Shoulder and torso alignment cues.</small></div><span class="feedback-state neutral" id="posture-state">READY</span></div>
+    <div class="feedback-row"><span class="feedback-icon aramandi-icon">◒</span><div class="feedback-copy"><span class="feedback-label">ARAMANDI</span><strong id="aramandi-value">Waiting for camera</strong><small id="aramandi-detail">Your estimated knee and stance position.</small></div><span class="feedback-state neutral" id="aramandi-state">READY</span></div>
+    <div class="feedback-row"><span class="feedback-icon pitch-icon">♫</span><div class="feedback-copy"><span class="feedback-label">SWARA PITCH</span><strong id="pitch-value">Microphone off</strong><small id="pitch-detail">Enable the pitch guide to get started.</small></div><span class="feedback-state neutral" id="pitch-state">OPTIONAL</span></div>
+    <p class="feedback-footnote">The body, expression and pitch indicators are estimates, not a substitute for guidance from your dance teacher.</p>
+  </article></aside>
+</section>
+<section class="card video-card" id="video-analysis">
+  <div class="video-card-copy"><span class="eyebrow">REFLECT &amp; REVIEW</span><h2>Review a practice video</h2><p>Upload a recording for a frame-sampled summary of mudras, expressions, alignment and Aramandi. Use the live studio for pitch guidance.</p><ul><li>MP4, MOV, AVI, MKV or WebM</li><li>Up to 200 MB</li><li>Your recording is deleted after review</li></ul></div>
+  <form id="video-form" class="upload-panel"><label for="video-file" class="drop-zone"><span class="upload-icon">↑</span><strong id="upload-title">Choose a dance video</strong><span id="upload-caption">or drop it here · up to 200 MB</span><input id="video-file" type="file" accept="video/mp4,video/quicktime,video/x-msvideo,video/x-matroska,video/webm,.mp4,.mov,.avi,.mkv,.webm" required></label><button class="button button-maroon upload-button" id="analyze-button" type="submit">Analyze video <span>→</span></button><div class="upload-status" id="upload-status" role="status"></div><div class="video-results hidden" id="video-results"></div></form>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='app.js') }}" defer></script>{% endblock %}

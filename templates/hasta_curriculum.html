@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Hasta learning · Arunodaya{% endblock %}
+{% block content %}
+<div id="hasta-curriculum" data-language="{{ language }}" lang="{{ language }}">
+<div class="practice-topline">
+  <a href="{{ url_for('practice') }}" class="text-link" data-i18n="back">← Back to practice</a>
+  <span class="dance-form-pill" data-i18n="course-badge">BHARATANATYAM · HASTA LEARNING</span>
+</div>
+
+<section class="curriculum-heading">
+  <div>
+    <span class="eyebrow" data-i18n="eyebrow">LEARN THE HASTAS IN ORDER</span>
+    <h1 data-i18n="title">Hasta mudras</h1>
+    <p data-i18n="intro">Study the traditional single-hand and combined-hand Hastas in order. Select a gesture supported by camera practice to practise it.</p>
+  </div>
+  <label class="curriculum-language">
+    <span data-i18n="language">Interface language</span>
+    <select id="curriculum-language" aria-label="Interface language">
+      <option value="sa"{% if language == "sa" %} selected{% endif %}>संस्कृतम् · Sanskrit</option>
+      <option value="en"{% if language == "en" %} selected{% endif %}>English</option>
+      <option value="kn"{% if language == "kn" %} selected{% endif %}>ಕನ್ನಡ · Kannada</option>
+    </select>
+  </label>
+</section>
+
+<section class="curriculum-section" aria-labelledby="asamyuta-title">
+  <div class="curriculum-section-heading">
+    <span class="curriculum-step">01</span>
+    <div>
+      <span class="eyebrow" data-i18n="single-hand">SINGLE-HAND GESTURES</span>
+      <h2 id="asamyuta-title" data-i18n="asamyuta-title">Asamyukta Hasta · 28</h2>
+      <p data-i18n="asamyuta-description">Learn each single-hand gesture in the order listed in your document.</p>
+    </div>
+  </div>
+  <ol class="hasta-grid">
+    {% for item in groups[0]["items"] %}
+      <li class="hasta-card">
+        <span class="hasta-number">{{ "%02d"|format(loop.index) }}</span>
+        <h3>{{ item.name }}</h3>
+        <p>{{ item.meaning }}</p>
+        {% if item.recognized %}
+          <span class="hasta-recognition available" data-i18n="recognized">Available in live practice</span>
+          <a class="text-link" href="{{ url_for('hasta_module', target=item.recognition_class) }}" data-i18n="practice-button">Practice with camera →</a>
+        {% else %}
+          <span class="hasta-recognition" data-i18n="not-recognized">Study lesson · live recognition model not trained for this Hasta</span>
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ol>
+</section>
+
+<section class="curriculum-section" aria-labelledby="samyuta-title">
+  <div class="curriculum-section-heading">
+    <span class="curriculum-step">02</span>
+    <div>
+      <span class="eyebrow" data-i18n="two-hand">COMBINED / TWO-HAND GESTURES</span>
+      <h2 id="samyuta-title" data-i18n="samyuta-title">Samyukta Hasta · 24</h2>
+      <p data-i18n="samyuta-description">Continue with both-hand gestures in the order listed in your document.</p>
+    </div>
+  </div>
+  <ol class="hasta-grid">
+    {% for item in groups[1]["items"] %}
+      <li class="hasta-card">
+        <span class="hasta-number">{{ "%02d"|format(loop.index) }}</span>
+        <h3>{{ item.name }}</h3>
+        <p>{{ item.meaning }}</p>
+        {% if item.recognized %}
+          <span class="hasta-recognition available" data-i18n="recognized">Available in live practice</span>
+          <a class="text-link" href="{{ url_for('hasta_module', target=item.recognition_class) }}" data-i18n="practice-button">Practice with camera →</a>
+        {% else %}
+          <span class="hasta-recognition" data-i18n="not-recognized">Study lesson · live recognition model not trained for this Hasta</span>
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ol>
+</section>
+
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='hasta_curriculum.js') }}" defer></script>{% endblock %}

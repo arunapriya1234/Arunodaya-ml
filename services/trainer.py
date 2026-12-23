@@ -1,3 +1,4 @@
+import copy
 import os
 import json
 import torch
@@ -96,11 +97,11 @@ def train_landmark_mlp(
 
             if cur_val_acc >= best_val_acc:
                 best_val_acc = cur_val_acc
-                best_model_state = model.state_dict().copy()
+                best_model_state = copy.deepcopy(model.state_dict())
         else:
             if train_acc >= best_train_acc:
                 best_train_acc = train_acc
-                best_model_state = model.state_dict().copy()
+                best_model_state = copy.deepcopy(model.state_dict())
 
         if epoch % 5 == 0 or epoch == epochs or epoch == 1:
             print(f"Epoch [{epoch:02d}/{epochs:02d}] - Train Loss: {train_loss:.4f} | Train Acc: {train_acc:.2f}%{val_info}")

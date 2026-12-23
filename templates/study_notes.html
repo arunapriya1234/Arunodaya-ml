@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Study notes · Arunodaya{% endblock %}
+{% block content %}
+<section class="page-heading notes-heading">
+  <span class="eyebrow">LEARN AT YOUR OWN PACE</span>
+  <h1>Your study library.</h1>
+  <p>Notes and exam resources shared by Arunodaya for your classical dance studies.</p>
+</section>
+<form method="get" class="notes-filter">
+  <label for="dance-form-filter">Browse notes by dance form</label>
+  <select id="dance-form-filter" name="dance_form">
+    <option value="">All dance forms</option>
+    {% for dance_form in dance_forms %}
+      <option value="{{ dance_form.slug }}" {% if selected_dance_form == dance_form.slug %}selected{% endif %}>{{ dance_form.name }}</option>
+    {% endfor %}
+  </select>
+  <button class="button button-outline" type="submit">Show notes</button>
+  {% if selected_dance_form %}<a class="text-link" href="{{ url_for('study_notes') }}">Show all</a>{% endif %}
+</form>
+{% if notes %}
+  <section class="notes-grid" aria-label="Available study notes">
+    {% for note in notes %}
+      <article class="card note-card">
+        <div class="note-card-top"><span class="note-file-mark" aria-hidden="true">PDF</span><span class="note-category">{{ note.category.replace("-", " ")|title }}</span></div>
+        <h2>{{ note.title }}</h2>
+        <p class="note-description">{{ note.description or "A study resource for your dance practice and exam preparation." }}</p>
+        <div class="note-meta"><span>{{ note.dance_form_name }}</span><span>{{ (note.file_size / 1024)|round|int }} KB</span></div>
+        <div class="note-footer"><span>Shared by {{ note.uploaded_by }}</span><a class="button button-maroon button-small" href="{{ url_for('download_study_note', note_id=note.id) }}">Download PDF <span>↓</span></a></div>
+      </article>
+    {% endfor %}
+  </section>
+{% else %}
+  <section class="card notes-empty">
+    <span class="notes-empty-icon" aria-hidden="true">✧</span>
+    <h2>Your study shelf is ready.</h2>
+    <p>When your school publishes study notes, they will appear here for you to read and download.</p>
+  </section>
+{% endif %}
+{% endblock %}

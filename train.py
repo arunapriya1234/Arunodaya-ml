@@ -9,7 +9,7 @@ from services.trainer import train_landmark_mlp
 from core.landmarks import normalize_multi_hand_landmarks, augment_landmarks, normalize_landmarks
 from adapters.hand_detector import HandDetector
 
-# 47 Verified Mudra Classes from the dataset
+# Mudra classes supported by the classifier
 MUDRA_CLASSES = [
     'Alapadmam', 'Anjali', 'Aralam', 'Ardhachandran', 'Ardhapathaka',
     'Berunda', 'Bramaram', 'Chakra', 'Chandrakala', 'Chaturam',
@@ -20,18 +20,33 @@ MUDRA_CLASSES = [
     'Padmakosha', 'Pasha', 'Pathaka', 'Pushpaputa', 'Sakata',
     'Samputa', 'Sarpasirsha', 'Shanka', 'Shivalinga', 'Shukatundam',
     'Sikharam', 'Simhamukham', 'Suchi', 'Swastikam', 'Tamarachudam',
-    'Trishulam', 'Varaha'
+    'Tripataka', 'Trishulam', 'Varaha'
 ]
+
+# The archive uses "Tripathaka"; use the curriculum's canonical "Tripataka"
+# label in model metadata and predictions.
+CLASS_NAME_ALIASES = {"Tripathaka": "Tripataka"}
+
+
+def _read_training_image(image_path: str):
+    """Read image paths containing Unicode characters on Windows."""
+    encoded = np.fromfile(image_path, dtype=np.uint8)
+    return cv2.imdecode(encoded, cv2.IMREAD_COLOR)
+
 
 def map_filename_to_class(fname: str, sorted_classes: list):
     """Matches filename to mudra class using sorted prefix matching."""
     for c in sorted_classes:
         if fname.lower().startswith(c.lower()):
             return c
+    for filename_prefix, class_name in CLASS_NAME_ALIASES.items():
+        if fname.lower().startswith(filename_prefix.lower()):
+            return class_name
     return None
 
 def extract_landmarks_from_archive(
     archive_dir: str = "archive (2)",
+    capture_dir: str = "dataset",
     samples_per_class: int = 40,
     val_samples_per_class: int = 10,
     cache_path: str = "outputs/mudra_landmarks_cache.npz",
@@ -43,14 +58,19 @@ def extract_landmarks_from_archive(
     """
     if os.path.exists(cache_path) and not force_extract:
         print(f"[CACHE] Loading cached landmarks from {cache_path}...")
-        data = np.load(cache_path, allow_pickle=True)
-        X_train = torch.tensor(data["X_train"], dtype=torch.float32)
-        y_train = torch.tensor(data["y_train"], dtype=torch.long)
-        X_val = torch.tensor(data["X_val"], dtype=torch.float32)
-        y_val = torch.tensor(data["y_val"], dtype=torch.long)
-        classes = list(data["classes"])
-        print(f"[CACHE] Loaded: Train={len(X_train)} samples, Val={len(X_val)} samples across {len(classes)} classes.")
-        return X_train, y_train, X_val, y_val, classes
+        with np.load(cache_path, allow_pickle=True) as data:
+            classes = [str(class_name) for class_name in data["classes"]]
+            if classes == MUDRA_CLASSES:
+                X_train = torch.tensor(data["X_train"], dtype=torch.float32)
+                y_train = torch.tensor(data["y_train"], dtype=torch.long)
+                X_val = torch.tensor(data["X_val"], dtype=torch.float32)
+                y_val = torch.tensor(data["y_val"], dtype=torch.long)
+                print(f"[CACHE] Loaded: Train={len(X_train)} samples, Val={len(X_val)} samples across {len(classes)} classes.")
+                return X_train, y_train, X_val, y_val, classes
+            print(
+                f"[CACHE] Cached classes do not match the current {len(MUDRA_CLASSES)}-class "
+                "label list; re-extracting landmarks."
+            )
 
     train_dir = os.path.join(archive_dir, "images", "train")
     val_dir = os.path.join(archive_dir, "images", "val")
@@ -61,7 +81,7 @@ def extract_landmarks_from_archive(
     sorted_classes = sorted(MUDRA_CLASSES, key=lambda x: len(x), reverse=True)
     class_to_idx = {c: i for i, c in enumerate(MUDRA_CLASSES)}
 
-    # Group image paths by class
+    # Group archive image paths by class.
     def collect_class_files(dir_path):
         grouped = {c: [] for c in MUDRA_CLASSES}
         for fname in os.listdir(dir_path):
@@ -71,24 +91,70 @@ def extract_landmarks_from_archive(
                     grouped[c].append(os.path.join(dir_path, fname))
         return grouped
 
+    def collect_captured_files(split):
+        grouped = {c: [] for c in MUDRA_CLASSES}
+        split_dir = os.path.join(capture_dir, split)
+        for class_name in MUDRA_CLASSES:
+            correct_dir = os.path.join(split_dir, class_name, "correct")
+            if os.path.isdir(correct_dir):
+                grouped[class_name] = [
+                    os.path.join(correct_dir, fname)
+                    for fname in sorted(os.listdir(correct_dir))
+                    if fname.lower().endswith((".jpg", ".jpeg", ".png"))
+                ]
+        return grouped
+
     print(f"Scanning archive dataset in: {archive_dir}")
     train_files_by_class = collect_class_files(train_dir)
     val_files_by_class = collect_class_files(val_dir) if os.path.exists(val_dir) else {}
+    captured_train_by_class = collect_captured_files("train")
+    captured_val_by_class = collect_captured_files("val")
+
+    missing_train_files = [
+        class_name
+        for class_name in MUDRA_CLASSES
+        if not train_files_by_class[class_name] and not captured_train_by_class[class_name]
+    ]
+    if missing_train_files:
+        missing = ", ".join(missing_train_files)
+        raise ValueError(
+            f"No training images found for: {missing}. Capture samples under "
+            f"{capture_dir}\\train\\<class>\\correct before training."
+        )
+
+    missing_val_files = [
+        class_name
+        for class_name in MUDRA_CLASSES
+        if not val_files_by_class.get(class_name) and not captured_val_by_class[class_name]
+    ]
+    if missing_val_files:
+        missing = ", ".join(missing_val_files)
+        raise ValueError(
+            f"No validation images found for: {missing}. Capture separate samples under "
+            f"{capture_dir}\\val\\<class>\\correct before training."
+        )
 
     detector = HandDetector(static_image_mode=True, max_num_hands=2)
 
     X_train_list, y_train_list = [], []
     X_val_list, y_val_list = [], []
 
-    print(f"Extracting landmarks (target up to {samples_per_class} train samples per mudra)...")
+    print(
+        f"Extracting landmarks (up to {samples_per_class} archive train samples "
+        "per mudra, plus captured samples)..."
+    )
     for c_idx, c_name in enumerate(MUDRA_CLASSES):
-        # Train images
-        imgs = train_files_by_class[c_name]
-        selected_train = imgs[:samples_per_class] if samples_per_class > 0 else imgs
+        archive_train = sorted(train_files_by_class[c_name])
+        selected_train = (
+            archive_train[:samples_per_class]
+            if samples_per_class > 0
+            else archive_train
+        )
+        train_images = selected_train + captured_train_by_class[c_name]
 
         extracted_count = 0
-        for img_p in selected_train:
-            img = cv2.imread(img_p)
+        for img_p in train_images:
+            img = _read_training_image(img_p)
             if img is None:
                 continue
             all_coords, _ = detector.find_landmarks(img)
@@ -104,10 +170,15 @@ def extract_landmarks_from_archive(
                 y_train_list.append(c_idx)
 
         # Val images
-        val_imgs = val_files_by_class.get(c_name, [])
-        selected_val = val_imgs[:val_samples_per_class] if val_samples_per_class > 0 else val_imgs
-        for img_p in selected_val:
-            img = cv2.imread(img_p)
+        archive_val = sorted(val_files_by_class.get(c_name, []))
+        selected_val = (
+            archive_val[:val_samples_per_class]
+            if val_samples_per_class > 0
+            else archive_val
+        )
+        val_images = selected_val + captured_val_by_class[c_name]
+        for img_p in val_images:
+            img = _read_training_image(img_p)
             if img is None:
                 continue
             all_coords, _ = detector.find_landmarks(img)
@@ -121,7 +192,33 @@ def extract_landmarks_from_archive(
     detector.close()
 
     if len(X_train_list) == 0:
-        raise ValueError("No hands detected in any archive images.")
+        raise ValueError("No hands detected in any training images.")
+
+    trained_class_indices = set(y_train_list)
+    missing_train_classes = [
+        class_name
+        for class_index, class_name in enumerate(MUDRA_CLASSES)
+        if class_index not in trained_class_indices
+    ]
+    if missing_train_classes:
+        missing = ", ".join(missing_train_classes)
+        raise ValueError(
+            f"No detected training examples for: {missing}. Add correctly labeled "
+            f"images under {capture_dir}\\train\\<class>\\correct before training."
+        )
+
+    validated_class_indices = set(y_val_list)
+    missing_val_classes = [
+        class_name
+        for class_index, class_name in enumerate(MUDRA_CLASSES)
+        if class_index not in validated_class_indices
+    ]
+    if missing_val_classes:
+        missing = ", ".join(missing_val_classes)
+        raise ValueError(
+            f"No detected validation examples for: {missing}. Capture separate "
+            f"validation images under {capture_dir}\\val\\<class>\\correct before training."
+        )
 
     X_train_np = np.array(X_train_list, dtype=np.float32)
     y_train_np = np.array(y_train_list, dtype=np.int64)
@@ -148,8 +245,9 @@ def extract_landmarks_from_archive(
     return X_train, y_train, X_val, y_val, MUDRA_CLASSES
 
 def main():
-    parser = argparse.ArgumentParser(description="Train 47-Class Mudra Landmark Classifier")
+    parser = argparse.ArgumentParser(description="Train Mudra Landmark Classifier")
     parser.add_argument("--archive-dir", type=str, default="archive (2)", help="Path to archive dataset directory")
+    parser.add_argument("--capture-dir", type=str, default="dataset", help="Path to captured gesture images")
     parser.add_argument("--samples-per-class", type=int, default=40, help="Max train images sampled per mudra class")
     parser.add_argument("--val-samples", type=int, default=10, help="Max val images sampled per mudra class")
     parser.add_argument("--epochs", type=int, default=40, help="Number of training epochs")
@@ -160,12 +258,16 @@ def main():
     args = parser.parse_args()
 
     print("=" * 60)
-    print("   ARUNODAYA: 47-CLASS BHARATANATYAM MUDRA TRAINING PIPELINE")
+    print(
+        f"   ARUNODAYA: {len(MUDRA_CLASSES)}-CLASS "
+        "BHARATANATYAM MUDRA TRAINING PIPELINE"
+    )
     print("=" * 60)
 
     # 1. Extract or load cached landmarks
     X_train, y_train, X_val, y_val, classes = extract_landmarks_from_archive(
         archive_dir=args.archive_dir,
+        capture_dir=args.capture_dir,
         samples_per_class=args.samples_per_class,
         val_samples_per_class=args.val_samples,
         force_extract=args.force_extract

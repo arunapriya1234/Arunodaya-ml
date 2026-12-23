@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Create your account · Arunodaya{% endblock %}
+{% block content %}
+<section class="auth-layout">
+  <div class="auth-art"><img src="{{ url_for('static', filename='images/arunodaya-logo.jpg') }}" alt="Arunodaya Natya Mandira logo"><span class="eyebrow">A PRACTICE SPACE MADE FOR YOU</span><h1>Begin with one step.</h1><p>Set a rhythm that is kind to your body and true to your dance journey.</p></div>
+  <div class="auth-card"><span class="eyebrow">STUDENT SIGN UP</span><h2>Create your account</h2><p class="auth-lead">Your details shape your personal practice space.</p>
+    <form method="post" class="form-stack">
+      {{ form.hidden_tag() }}
+      <label class="form-field">{{ form.display_name.label }}{{ form.display_name(autocomplete="name", placeholder="What should we call you?") }}{% for error in form.display_name.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
+      <label class="form-field">{{ form.email.label }}{{ form.email(autocomplete="email", placeholder="you@example.com") }}{% for error in form.email.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
+      <label class="form-field">{{ form.dance_form.label }}{{ form.dance_form() }}{% for error in form.dance_form.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
+      <label class="form-field">{{ form.experience_level.label }}{{ form.experience_level() }}</label>
+      <label class="form-field">{{ form.password.label }}{{ form.password(autocomplete="new-password", placeholder="At least 12 characters") }}{% for error in form.password.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
+      <label class="form-field">{{ form.confirm_password.label }}{{ form.confirm_password(autocomplete="new-password", placeholder="Enter it once more") }}{% for error in form.confirm_password.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
+      <button class="button button-maroon button-full" type="submit">Create my account <span>→</span></button>
+    </form>
+    <p class="auth-switch">Already have an account? <a href="{{ url_for('login') }}">Log in</a></p>
+  </div>
+</section>
+{% endblock %}

@@ -12,7 +12,7 @@ class PredictionSmoother:
         self.last_state_change_time = 0.0
         self.current_stable_prediction = "NO HAND DETECTED"
 
-    def update(self, raw_prediction: str) -> str:
+    def update(self, raw_prediction: str, timestamp: float | None = None) -> str:
         """
         Adds new frame prediction to buffer and calculates stable majority decision.
         """
@@ -27,7 +27,7 @@ class PredictionSmoother:
         new_candidate = majority_prediction if majority_count >= threshold else "UNCERTAIN"
 
         # Apply cooldown check before switching prediction state
-        now = time.time()
+        now = time.time() if timestamp is None else timestamp
         if new_candidate != self.current_stable_prediction:
             if (now - self.last_state_change_time) >= self.cooldown_seconds:
                 self.current_stable_prediction = new_candidate
