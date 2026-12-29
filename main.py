@@ -104,10 +104,14 @@ def main(mudra_only=False):
     pitch_tracker = None
 
     try:
-        predictor = GesturePredictor(
-            model_dir=args.model_dir,
-            confidence_threshold=0.50,
-        )
+        try:
+            predictor = GesturePredictor(
+                model_dir=args.model_dir,
+                confidence_threshold=0.50,
+            )
+        except (FileNotFoundError, ValueError) as exc:
+            print(f"Error: {exc}")
+            return
 
         target_mudra = None
 
@@ -174,7 +178,10 @@ def main(mudra_only=False):
 
             hand_coords, annotated_frame = hand_detector.find_landmarks(frame)
 
-            raw_label, confidence, _ = predictor.predict(hand_coords)
+            raw_label, confidence, _ = predictor.predict(
+                hand_coords,
+                image_shape=frame.shape[:2],
+            )
             stable_label = smoother.update(raw_label)
 
             pose_feedback = None

@@ -27,11 +27,17 @@ class HandDetector:
         model_path="hand_landmarker.task",
         max_num_hands=2,
         static_image_mode=False,
+        min_hand_detection_confidence=0.2,
+        min_hand_presence_confidence=0.2,
+        min_tracking_confidence=0.2,
         **kwargs,
     ):
         self.model_path = model_path
         self.max_num_hands = max(1, min(int(max_num_hands), 2))
         self.static_image_mode = static_image_mode
+        self.min_hand_detection_confidence = float(min_hand_detection_confidence)
+        self.min_hand_presence_confidence = float(min_hand_presence_confidence)
+        self.min_tracking_confidence = float(min_tracking_confidence)
         self.detector = None
 
         if not os.path.exists(self.model_path):
@@ -52,9 +58,9 @@ class HandDetector:
             base_options=base_options,
             running_mode=vision.RunningMode.IMAGE,
             num_hands=self.max_num_hands,
-            min_hand_detection_confidence=0.2,
-            min_hand_presence_confidence=0.2,
-            min_tracking_confidence=0.2,
+            min_hand_detection_confidence=self.min_hand_detection_confidence,
+            min_hand_presence_confidence=self.min_hand_presence_confidence,
+            min_tracking_confidence=self.min_tracking_confidence,
         )
 
         self.detector = vision.HandLandmarker.create_from_options(

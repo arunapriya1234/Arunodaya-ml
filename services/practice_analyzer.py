@@ -1,4 +1,5 @@
 import base64
+import logging
 import threading
 import time
 from collections import Counter
@@ -13,6 +14,8 @@ from services.dance_feedback import AramandiTimer, analyze_pose, identify_navara
 from services.pitch_tracker import nearest_swara
 from services.predictor import GesturePredictor
 from services.smoothing import PredictionSmoother
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -41,14 +44,24 @@ class PracticeAnalyzer:
     """Shared model runner used by live webcam frames and uploaded videos."""
 
     def __init__(self, model_dir: str = "outputs/models/landmark_mlp"):
-        self.predictor = GesturePredictor(model_dir=model_dir, confidence_threshold=0.50)
+        self.hasta_error = None
+        try:
+            self.predictor = GesturePredictor(model_dir=model_dir, confidence_threshold=0.50)
+        except (FileNotFoundError, ValueError) as exc:
+            self.predictor = None
+            self.hasta_error = str(exc)
+            logger.warning("Hasta Mudra model unavailable: %s", exc)
         self.hand_detector = HandDetector(max_num_hands=2)
         self.pose_face_detector = PoseFaceDetector()
         self.lock = threading.Lock()
 
     @property
+    def hasta_available(self) -> bool:
+        return self.predictor is not None
+
+    @property
     def mudra_classes(self):
-        return self.predictor.classes
+        return self.predictor.classes if self.predictor is not None else []
 
     @staticmethod
     def _encode_landmark_overlay(frame: np.ndarray, annotated: np.ndarray) -> str:
@@ -68,9 +81,20 @@ class PracticeAnalyzer:
         sa_frequency: float | None = None,
         pitch_frequency: float | None = None,
     ):
-        hand_coords, annotated = self.hand_detector.find_landmarks(frame, draw=False)
-        raw_label, confidence, top3 = self.predictor.predict(hand_coords)
-        stable_label = state.smoother.update(raw_label, timestamp)
+        if self.predictor is not None:
+            hand_coords, annotated = self.hand_detector.find_landmarks(frame, draw=False)
+            raw_label, confidence, top3 = self.predictor.predict(
+                hand_coords,
+                image_shape=frame.shape[:2],
+            )
+            stable_label = state.smoother.update(raw_label, timestamp)
+        else:
+            hand_coords = None
+            annotated = frame.copy()
+            raw_label = "UNAVAILABLE"
+            confidence = 0.0
+            top3 = []
+            stable_label = "UNAVAILABLE"
 
         pose_landmarks, blendshapes, annotated = self.pose_face_detector.analyze(annotated)
         pose_feedback = analyze_pose(pose_landmarks)
@@ -81,7 +105,11 @@ class PracticeAnalyzer:
         aramandi_seconds = state.aramandi_timer.update(pose_feedback.aramandi_ok, delta)
         rasa_label, rasa_confidence = identify_navarasa(blendshapes)
 
-        if target_mudra and stable_label not in ("NO HAND DETECTED", "UNCERTAIN"):
+        if self.predictor is None:
+            mudra_matches = None
+            mudra_status = "UNAVAILABLE"
+            mudra_color = (0, 190, 255)
+        elif target_mudra and stable_label not in ("NO HAND DETECTED", "UNCERTAIN"):
             mudra_matches = stable_label == target_mudra
             mudra_status = "CORRECT" if mudra_matches else "INCORRECT"
             mudra_color = (0, 200, 0) if mudra_matches else (0, 0, 255)
@@ -90,7 +118,8 @@ class PracticeAnalyzer:
             mudra_status = stable_label if stable_label != "NO HAND DETECTED" else "NO HAND"
             mudra_color = (0, 190, 255)
 
-        self.hand_detector.draw_landmarks(annotated, hand_coords, mudra_color)
+        if hand_coords is not None:
+            self.hand_detector.draw_landmarks(annotated, hand_coords, mudra_color)
 
         pitch_result = None
         if pitch_frequency and sa_frequency:
@@ -107,6 +136,7 @@ class PracticeAnalyzer:
             "confidence": round(float(confidence), 4),
             "mudra_status": mudra_status,
             "mudra_matches": mudra_matches,
+            "mudra_error": self.hasta_error,
             "target_mudra": target_mudra,
             "top_predictions": [
                 {"name": name, "confidence": round(float(score), 4)}
@@ -147,8 +177,23 @@ class PracticeAnalyzer:
         with self.lock:
             annotated = frame.copy()
             if module == "hasta":
+                if self.predictor is None:
+                    return {
+                        "module": module,
+                        "available": False,
+                        "error": self.hasta_error,
+                        "label": "UNAVAILABLE",
+                        "confidence": 0.0,
+                        "target_mudra": target_mudra,
+                        "target_matches": None,
+                        "top_predictions": [],
+                        "hands_detected": 0,
+                    }
                 hand_coords, annotated = self.hand_detector.find_landmarks(frame)
-                label, confidence, top3 = self.predictor.predict(hand_coords)
+                label, confidence, top3 = self.predictor.predict(
+                    hand_coords,
+                    image_shape=frame.shape[:2],
+                )
                 result = {
                     "module": module,
                     "label": label,

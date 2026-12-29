@@ -869,7 +869,17 @@ def create_app(analyzer_factory=PracticeAnalyzer, database_path=None, secret_key
     @app.get("/api/classes")
     @login_required
     def classes():
-        available_classes = get_analyzer().mudra_classes
+        service = get_analyzer()
+        if not getattr(service, "hasta_available", True):
+            return jsonify(
+                error=getattr(
+                    service, "hasta_error", "Hasta Mudra model is unavailable."
+                ),
+                classes=[],
+                groups=[],
+                hasta_available=False,
+            ), 503
+        available_classes = service.mudra_classes
         return jsonify(
             classes=available_classes,
             groups=_group_mudra_classes(available_classes),
@@ -913,7 +923,10 @@ def create_app(analyzer_factory=PracticeAnalyzer, database_path=None, secret_key
             return jsonify(error="The camera frame is not a valid image."), 400
 
         service = get_analyzer()
-        target = _resolve_target(target, service.mudra_classes)
+        if getattr(service, "hasta_available", True):
+            target = _resolve_target(target, service.mudra_classes)
+        else:
+            target = None
         result = service.analyze_live_frame(
             frame,
             target,
@@ -939,6 +952,14 @@ def create_app(analyzer_factory=PracticeAnalyzer, database_path=None, secret_key
         service = get_analyzer()
         target = None
         if module == "hasta":
+            if not getattr(service, "hasta_available", True):
+                return jsonify(
+                    error=getattr(
+                        service, "hasta_error", "Hasta Mudra model is unavailable."
+                    ),
+                    module="hasta",
+                    available=False,
+                ), 503
             target = _resolve_target(
                 request.form.get("target_mudra", "").strip() or None,
                 service.mudra_classes,
@@ -991,7 +1012,10 @@ def create_app(analyzer_factory=PracticeAnalyzer, database_path=None, secret_key
             ), 400
         target = request.form.get("target_mudra", "").strip() or None
         service = get_analyzer()
-        target = _resolve_target(target, service.mudra_classes)
+        if getattr(service, "hasta_available", True):
+            target = _resolve_target(target, service.mudra_classes)
+        else:
+            target = None
 
         temp_path = None
         try:
